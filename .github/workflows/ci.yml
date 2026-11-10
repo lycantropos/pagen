@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 'Checkout'
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: 'Setup Rust'
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -35,7 +35,7 @@ jobs:
               fi
             done
       - name: 'Setup Python'
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.10'
       - name: 'Install pre-commit'
@@ -91,25 +91,24 @@ jobs:
             python_architecture: 'x64',
             rust_target: 'x86_64-pc-windows-msvc'
           },
-          {
-            os: 'windows-latest',
-            python_architecture: 'x86',
-            rust_target: 'i686-pc-windows-msvc'
-          },
         ]
         exclude:
           - python_version: '3.10'
-            platform: { os: 'macos-latest', python_architecture: 'x64' }
+            platform: {
+              os: 'macos-latest',
+              python_architecture: 'x64',
+              rust_target: 'aarch64-apple-darwin'
+            }
         include:
-          - python_version: 'pypy-3.10'
+          - python_version: 'pypy-3.11'
             platform: { os: 'ubuntu-latest', python_architecture: 'x64' }
-          - python_version: 'pypy-3.10'
+          - python_version: 'pypy-3.11'
             platform: { os: 'windows-latest', python_architecture: 'x64' }
     steps:
       - name: 'Checkout'
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: 'Setup Python'
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python_version }}
           architecture: ${{ matrix.platform.python_architecture }}
@@ -130,15 +129,27 @@ jobs:
         if: ${{ !startsWith(matrix.python_version, 'pypy') }}
       - name: 'Run Rust doctests'
         run: |
+          # using nightly because of https://github.com/taiki-e/cargo-llvm-cov/issues/2
           eval "$(rustup run nightly-${{ matrix.platform.rust_target }} cargo llvm-cov show-env --export-prefix --doctests)"
           rustup run nightly-${{ matrix.platform.rust_target }} cargo test --doc
         env:
           CARGO_INCREMENTAL: 1
         if: ${{ !startsWith(matrix.python_version, 'pypy') }}
+      - name: 'Collect nightly Rust coverage'
+        run: |
+          eval "$(rustup run nightly-${{ matrix.platform.rust_target }} cargo llvm-cov show-env --export-prefix)"
+          rustup run nightly-${{ matrix.platform.rust_target }} cargo llvm-cov report --cobertura --branch --output-path coverage_rust_nightly.xml
+        if: ${{ !startsWith(matrix.python_version, 'pypy') }}
+      - name: 'Cleanup nightly Rust coverage artifacts'
+        run: |
+          eval "$(rustup run nightly-${{ matrix.platform.rust_target }} cargo llvm-cov show-env --export-prefix)"
+          rustup run nightly-${{ matrix.platform.rust_target }} cargo llvm-cov clean
+        if: ${{ !startsWith(matrix.python_version, 'pypy') }}
       - name: 'Install in editable mode'
         run: |
           ${{ !startsWith(matrix.python_version, 'pypy') && 'eval "$(cargo llvm-cov show-env --export-prefix)"' || '' }}
-          ${{ !startsWith(matrix.python_version, 'pypy') && 'CARGO_INCREMENTAL=1 CARGO_TARGET_DIR=$CARGO_LLVM_COV_TARGET_DIR' || '' }} python -m pip -v install -e '.[tests]'
+          python -m pip -v install -U pip
+          ${{ !startsWith(matrix.python_version, 'pypy') && 'CARGO_INCREMENTAL=1 CARGO_TARGET_DIR=$CARGO_LLVM_COV_TARGET_DIR' || '' }} python -W error -m pip -v install -e '.[tests]'
       - name: 'Install Python coverage dependencies'
         run: python -m pip install --upgrade coverage[toml]
       - name: 'Run Python doctests'
@@ -157,10 +168,10 @@ jobs:
       - name: 'Collect Rust coverage'
         run: |
           eval "$(cargo llvm-cov show-env --export-prefix)"
-          rustup run nightly-${{ matrix.platform.rust_target }} cargo llvm-cov report --cobertura --branch --output-path coverage_rust.xml
+          rustup run stable-${{ matrix.platform.rust_target }} cargo llvm-cov report --cobertura --branch --output-path coverage_rust.xml
         if: ${{ !startsWith(matrix.python_version, 'pypy') }}
       - name: 'Upload PyPy coverage'
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           fail_ci_if_error: false
           files: ./coverage_python.xml
@@ -168,7 +179,7 @@ jobs:
         if: ${{ startsWith(matrix.python_version, 'pypy') }}
         continue-on-error: true
       - name: 'Upload СPython coverage'
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           fail_ci_if_error: false
           files: ./coverage_python.xml,./coverage_rust.xml
@@ -192,7 +203,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 'Checkout'
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: 'Setup Rust'
         uses: dtolnay/rust-toolchain@stable
       - name: 'Upload'
@@ -206,9 +217,9 @@ jobs:
     needs: pre-deploy
     steps:
       - name: 'Checkout'
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: 'Setup Python'
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.10'
       - name: 'Install packaging tools'
@@ -216,7 +227,7 @@ jobs:
       - name: 'Build sdist'
         run: python -m build --sdist
       - name: 'Upload sdist'
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: dist-sdist
           path: dist
@@ -236,13 +247,6 @@ jobs:
             python_architecture: 'x64',
             rust_target: 'aarch64-apple-darwin',
             tag: 'macosx_arm64'
-          },
-          {
-            architecture: 'universal2',
-            os: 'macos-latest',
-            python_architecture: 'x64',
-            rust_target: 'aarch64-apple-darwin',
-            tag: 'macosx_universal2'
           },
           {
             architecture: 'aarch64',
@@ -300,34 +304,27 @@ jobs:
             rust_target: 'x86_64-pc-windows-msvc',
             tag: 'win_amd64'
           },
-          {
-            architecture: 'x86',
-            os: 'windows-latest',
-            python_architecture: 'x86',
-            rust_target: 'i686-pc-windows-msvc',
-            tag: 'win32'
-          },
         ]
     steps:
       - name: 'Checkout'
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: 'Setup Rust'
         uses: dtolnay/rust-toolchain@stable
         with:
           target: ${{ matrix.platform.rust_target }}
         if: ${{ runner.os != 'Linux' }}
       - name: 'Setup QEMU'
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
         with:
           platforms: all
         if: ${{ runner.os == 'Linux' }}
       - name: 'Build wheels'
-        uses: pypa/cibuildwheel@v3.3
+        uses: pypa/cibuildwheel@v4.1
         env:
           CIBW_ARCHS: ${{ matrix.platform.architecture }}
           CIBW_BEFORE_ALL_LINUX: |
             curl https://sh.rustup.rs -sSf |
-            sh -s -- -y --default-toolchain=nightly &&
+            sh -s -- -y --default-toolchain=stable &&
             # caused by https://github.com/rust-lang/cargo/issues/9167
             cat > ~/.cargo/config.toml <<EOF
             [net]
@@ -337,7 +334,7 @@ jobs:
           CIBW_BUILD_VERBOSITY: 1
           CIBW_ENVIRONMENT_LINUX: PATH="$HOME/.cargo/bin:$PATH"
       - name: 'Upload wheels'
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: dist-wheels-${{ matrix.python_tag }}-${{ matrix.platform.tag }}
           path: wheelhouse/*.whl
@@ -367,21 +364,22 @@ jobs:
             python_architecture: 'x86'
           },
         ]
-        include:
-          - python_version: 'pypy-3.10'
+        exclude:
+          - python_version: '3.10'
             platform: { os: 'macos-latest', python_architecture: 'x64' }
-          - python_version: 'pypy-3.10'
+        include:
+          - python_version: 'pypy-3.11'
             platform: { os: 'ubuntu-latest', python_architecture: 'x64' }
-          - python_version: 'pypy-3.10'
+          - python_version: 'pypy-3.11'
             platform: { os: 'windows-latest', python_architecture: 'x64' }
     steps:
       - name: 'Setup Python'
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python_version }}
           architecture: ${{ matrix.platform.python_architecture }}
       - name: 'Download distributions'
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           merge-multiple: true
           path: dist
@@ -402,7 +400,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 'Download distributions'
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           merge-multiple: true
           path: dist
