@@ -3,7 +3,7 @@ from __future__ import annotations
 import contextlib
 import inspect
 from collections.abc import Iterator, Mapping
-from enum import Enum, unique
+from enum import StrEnum, unique
 from typing import ClassVar, Final, TypeVar
 
 from typing_extensions import override
@@ -43,7 +43,7 @@ from .utils import to_package_non_abstract_subclasses
 
 
 @unique
-class RuleName(str, Enum):
+class RuleName(StrEnum):
     ANY_CHARACTER = AnyCharacterExpression.__name__
     CHARACTER_CLASS = CharacterClassExpression.__name__
     CHARACTER_CONTAINER = 'CharacterContainer'

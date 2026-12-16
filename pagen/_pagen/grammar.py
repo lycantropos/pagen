@@ -1,19 +1,15 @@
 from __future__ import annotations
 
-import sys
 from collections.abc import Iterable, Sequence
 from functools import total_ordering
-from typing import Any, ClassVar, TypeAlias, final, overload
+from typing import Any, ClassVar, Self, TypeAlias, final, overload
 
-from typing_extensions import Self, override
+from typing_extensions import override
 
 from .expressions import is_failure, is_success
 from .match import RuleMatch
 from .mismatch import MismatchLeaf, MismatchTree
 from .rule import RuleBuilder
-
-if sys.version_info < (3, 11):
-    from exceptiongroup import ExceptionGroup
 
 MismatchOriginPath: TypeAlias = Sequence[str]
 

@@ -4,9 +4,9 @@ import sys
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Sequence
 from types import UnionType
-from typing import Any, ClassVar, Generic, TypeGuard, final
+from typing import Any, ClassVar, Generic, Self, TypeGuard, final
 
-from typing_extensions import Self, override
+from typing_extensions import override
 
 from .character_containers import (
     CharacterRange,

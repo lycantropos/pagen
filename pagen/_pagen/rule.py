@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from typing import Any, final, overload
+from typing import Any, Self, final, overload
 
-from typing_extensions import Self, override
+from typing_extensions import override
 
 from .expressions import (
     EvaluationResult,

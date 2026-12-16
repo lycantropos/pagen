@@ -6,8 +6,8 @@
 [![PyPI](https://badge.fury.io/py/pagen.svg)](https://badge.fury.io/py/pagen "PyPI")
 [![crates.io](https://img.shields.io/crates/v/pagen.svg)](https://crates.io/crates/pagen "crates.io")
 
-In what follows `python` is an alias for `python3.10` or `pypy3.10`
-or any later version (`python3.11`, `pypy3.11` and so on).
+In what follows `python` is an alias for `python3.11` or `pypy3.11`
+or any later version (`python3.12`, `pypy3.12` and so on).
 
 ## Installation
 

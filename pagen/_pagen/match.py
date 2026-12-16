@@ -4,14 +4,13 @@ from collections.abc import Sequence
 from typing import (
     Any,
     ClassVar,
+    Self,
     TypeAlias,
     TypeGuard,
     TypeVar,
     final,
     overload,
 )
-
-from typing_extensions import Self
 
 
 @final

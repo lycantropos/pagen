@@ -10,13 +10,14 @@ from typing import (
     Any,
     ClassVar,
     Generic,
+    Self,
     TypeAlias,
     TypeGuard,
     final,
     overload,
 )
 
-from typing_extensions import Self, TypeIs, override
+from typing_extensions import TypeIs, override
 
 from .character_containers import (
     CharacterRange,

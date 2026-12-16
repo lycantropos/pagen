@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Sequence
-from typing import ClassVar, TypeAlias, TypeVar, final
+from typing import ClassVar, Self, TypeAlias, TypeVar, final
 
-from typing_extensions import Self, override
+from typing_extensions import override
 
 
 @final

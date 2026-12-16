@@ -4,9 +4,9 @@ from collections.abc import Mapping, Sequence
 from itertools import groupby
 from operator import eq
 from types import MappingProxyType
-from typing import Any, TypeGuard, TypeVar, final, overload
+from typing import Any, Self, TypeGuard, TypeVar, final, overload
 
-from typing_extensions import Self, override
+from typing_extensions import override
 
 from .constants import (
     CHARACTER_CLASS_SPECIAL_CHARACTERS,
