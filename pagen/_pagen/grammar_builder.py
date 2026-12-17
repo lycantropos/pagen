@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from functools import singledispatch
+from types import NoneType
 from typing import TypeGuard, TypeVar
 
 from typing_extensions import override
@@ -31,6 +32,7 @@ from .grammar import Grammar
 from .match import AnyMatch
 from .mismatch import AnyMismatch
 from .rule import LeftRecursiveRuleBuilder, NonLeftRecursiveRuleBuilder
+from .utils import ensure_sequence_of_type
 
 
 class GrammarBuilder:
@@ -337,19 +339,31 @@ class GrammarBuilder:
     def __init__(
         self,
         expression_builders: (
-            list[ExpressionBuilder[AnyMatch, AnyMismatch]] | None
+            Sequence[ExpressionBuilder[AnyMatch, AnyMismatch]] | None
         ) = None,
-        rule_names: list[str] | None = None,
-        rule_expression_indices: list[int | None] | None = None,
+        rule_names: Sequence[str] | None = None,
+        rule_expression_indices: Sequence[int | None] | None = None,
         /,
     ) -> None:
-        if not isinstance(expression_builders, list | None):
-            raise TypeError(type(expression_builders))
-        if not isinstance(rule_expression_indices, dict | None):
-            raise TypeError(type(rule_expression_indices))
-        self._expression_builders = expression_builders or []
-        self._rule_names = rule_names or []
-        self._rule_expression_builder_indices = rule_expression_indices or []
+        self._expression_builders = [
+            *ensure_sequence_of_type(
+                [] if expression_builders is None else expression_builders,
+                (ExpressionBuilder[AnyMatch, AnyMismatch],),
+            )
+        ]
+        self._rule_names = [
+            *ensure_sequence_of_type(
+                [] if rule_names is None else rule_names, (str,)
+            )
+        ]
+        self._rule_expression_builder_indices = [
+            *ensure_sequence_of_type(
+                []
+                if rule_expression_indices is None
+                else rule_expression_indices,
+                (int, NoneType),
+            )
+        ]
 
     @override
     def __repr__(self, /) -> str:

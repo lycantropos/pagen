@@ -3,10 +3,9 @@ from __future__ import annotations
 import sys
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Sequence
-from types import UnionType
-from typing import Any, ClassVar, Generic, Self, TypeGuard, final
+from typing import ClassVar, Generic, Self, final
 
-from typing_extensions import override
+from typing_extensions import TypeIs, override
 
 from .character_containers import (
     CharacterRange,
@@ -171,6 +170,7 @@ class ExpressionBuilder(ABC, Generic[MatchT_co, MismatchT_co]):
     ) -> Iterable[type[MismatchT_co]]:
         raise NotImplementedError
 
+    @override
     @abstractmethod
     def __repr__(self, /) -> str:
         raise NotImplementedError
@@ -247,6 +247,7 @@ class AnyCharacterExpressionBuilder(
 
     __slots__ = ()
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {AnyCharacterExpressionBuilder.__qualname__!r} '
@@ -355,6 +356,7 @@ class CharacterClassExpressionBuilder(
 
     __slots__ = ('_elements',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {CharacterClassExpressionBuilder.__qualname__!r} '
@@ -474,6 +476,7 @@ class ComplementedCharacterClassExpressionBuilder(
 
     __slots__ = ('_elements',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             'type '
@@ -648,10 +651,8 @@ class ExactRepetitionExpressionBuilder(
         rule_expression_builder_indices: Sequence[int],
     ) -> ExpressionBuilder[MatchTreeChild, AnyMismatch]:
         result = expression_builders[self._expression_builder_index]
-        assert _is_expression_builder(
+        assert _is_match_tree_expression_builder(
             result,
-            expected_match_cls=MatchLeaf | MatchTree | RuleMatch,
-            expected_mismatch_cls=AnyMismatch,
             expression_builders=expression_builders,
             rule_expression_builder_indices=rule_expression_builder_indices,
         ), result
@@ -685,6 +686,7 @@ class ExactRepetitionExpressionBuilder(
 
     __slots__ = '_count', '_expression_builder_index'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {ExactRepetitionExpressionBuilder.__qualname__!r} '
@@ -812,6 +814,7 @@ class DoubleQuotedLiteralExpressionBuilder(LiteralExpressionBuilder):
 
     __slots__ = ('_value',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {DoubleQuotedLiteralExpressionBuilder.__qualname__!r} '
@@ -848,6 +851,7 @@ class SingleQuotedLiteralExpressionBuilder(LiteralExpressionBuilder):
 
     __slots__ = ('_value',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {SingleQuotedLiteralExpressionBuilder.__qualname__!r} '
@@ -991,10 +995,8 @@ class NegativeLookaheadExpressionBuilder(
         rule_expression_builder_indices: Sequence[int],
     ) -> ExpressionBuilder[MatchTreeChild, AnyMismatch]:
         result = expression_builders[self._expression_builder_index]
-        assert _is_expression_builder(
+        assert _is_match_tree_expression_builder(
             result,
-            expected_match_cls=MatchLeaf | MatchTree | RuleMatch,
-            expected_mismatch_cls=AnyMismatch,
             expression_builders=expression_builders,
             rule_expression_builder_indices=rule_expression_builder_indices,
         ), result
@@ -1028,6 +1030,7 @@ class NegativeLookaheadExpressionBuilder(
 
     __slots__ = ('_expression_builder_index',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {NegativeLookaheadExpressionBuilder.__qualname__!r} '
@@ -1161,6 +1164,7 @@ class OneOrMoreExpressionBuilder(ExpressionBuilder[MatchTree, MismatchTree]):
 
     __slots__ = ('_expression_builder_index',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {OneOrMoreExpressionBuilder.__qualname__!r} '
@@ -1186,10 +1190,8 @@ class OneOrMoreExpressionBuilder(ExpressionBuilder[MatchTree, MismatchTree]):
         rule_expression_builder_indices: Sequence[int],
     ) -> ExpressionBuilder[MatchTreeChild, AnyMismatch]:
         result = expression_builders[self._expression_builder_index]
-        assert _is_expression_builder(
+        assert _is_match_tree_expression_builder(
             result,
-            expected_match_cls=MatchLeaf | MatchTree | RuleMatch,
-            expected_mismatch_cls=AnyMismatch,
             expression_builders=expression_builders,
             rule_expression_builder_indices=rule_expression_builder_indices,
         ), result
@@ -1340,10 +1342,8 @@ class OptionalExpressionBuilder(ExpressionBuilder[AnyMatch, AnyMismatch]):
         rule_expression_builder_indices: Sequence[int],
     ) -> ExpressionBuilder[MatchTreeChild, AnyMismatch]:
         result = expression_builders[self._expression_builder_index]
-        assert _is_expression_builder(
+        assert _is_match_tree_expression_builder(
             result,
-            expected_match_cls=MatchLeaf | MatchTree | RuleMatch,
-            expected_mismatch_cls=AnyMismatch,
             expression_builders=expression_builders,
             rule_expression_builder_indices=rule_expression_builder_indices,
         ), result
@@ -1392,6 +1392,7 @@ class OptionalExpressionBuilder(ExpressionBuilder[AnyMatch, AnyMismatch]):
 
     __slots__ = ('_expression_builder_index',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {OptionalExpressionBuilder.__qualname__!r} '
@@ -1533,10 +1534,8 @@ class PositiveLookaheadExpressionBuilder(
         rule_expression_builder_indices: Sequence[int],
     ) -> ExpressionBuilder[MatchTreeChild, AnyMismatch]:
         result = expression_builders[self._expression_builder_index]
-        assert _is_expression_builder(
+        assert _is_match_tree_expression_builder(
             result,
-            expected_match_cls=MatchLeaf | MatchTree | RuleMatch,
-            expected_mismatch_cls=AnyMismatch,
             expression_builders=expression_builders,
             rule_expression_builder_indices=rule_expression_builder_indices,
         ), result
@@ -1570,6 +1569,7 @@ class PositiveLookaheadExpressionBuilder(
 
     __slots__ = ('_expression_builder_index',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {PositiveLookaheadExpressionBuilder.__qualname__!r} '
@@ -1716,10 +1716,8 @@ class PositiveOrMoreExpressionBuilder(
         rule_expression_builder_indices: Sequence[int],
     ) -> ExpressionBuilder[MatchTreeChild, AnyMismatch]:
         result = expression_builders[self._expression_builder_index]
-        assert _is_expression_builder(
+        assert _is_match_tree_expression_builder(
             result,
-            expected_match_cls=MatchLeaf | MatchTree | RuleMatch,
-            expected_mismatch_cls=AnyMismatch,
             expression_builders=expression_builders,
             rule_expression_builder_indices=rule_expression_builder_indices,
         ), result
@@ -1753,6 +1751,7 @@ class PositiveOrMoreExpressionBuilder(
 
     __slots__ = '_expression_builder_index', '_start'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {PositiveOrMoreExpressionBuilder.__qualname__!r} '
@@ -1912,10 +1911,8 @@ class PositiveRepetitionRangeExpressionBuilder(
         rule_expression_builder_indices: Sequence[int],
     ) -> ExpressionBuilder[MatchTreeChild, AnyMismatch]:
         result = expression_builders[self._expression_builder_index]
-        assert _is_expression_builder(
+        assert _is_match_tree_expression_builder(
             result,
-            expected_match_cls=MatchLeaf | MatchTree | RuleMatch,
-            expected_mismatch_cls=AnyMismatch,
             expression_builders=expression_builders,
             rule_expression_builder_indices=rule_expression_builder_indices,
         ), result
@@ -1949,6 +1946,7 @@ class PositiveRepetitionRangeExpressionBuilder(
 
     __slots__ = '_end', '_expression_builder_index', '_start'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {PositiveRepetitionRangeExpressionBuilder.__qualname__!r} '
@@ -2179,6 +2177,7 @@ class PrioritizedChoiceExpressionBuilder(
 
     __slots__ = ('_variant_builder_indices',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {PrioritizedChoiceExpressionBuilder.__qualname__!r} '
@@ -2194,17 +2193,7 @@ class PrioritizedChoiceExpressionBuilder(
                 'variant builders, '
                 f'but got {len(variant_builder_indices)!r}.'
             )
-        if (
-            len(
-                invalid_type_variant_builder_indices := [
-                    variant_builder_index
-                    for variant_builder_index in variant_builder_indices
-                    if not isinstance(variant_builder_index, int)
-                ]
-            )
-            > 0
-        ):
-            raise TypeError(invalid_type_variant_builder_indices)
+        _validate_sequence_of_int(variant_builder_indices)
         if (
             len(
                 invalid_value_variant_builder_indices := [
@@ -2431,6 +2420,7 @@ class RuleReferenceBuilder(ExpressionBuilder[RuleMatch, AnyMismatch]):
 
     __slots__ = ('_index', '_name')
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {RuleReferenceBuilder.__qualname__!r} '
@@ -2623,6 +2613,7 @@ class SequenceExpressionBuilder(ExpressionBuilder[MatchTree, MismatchTree]):
 
     __slots__ = ('_element_builder_indices',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {SequenceExpressionBuilder.__qualname__!r} '
@@ -2638,17 +2629,7 @@ class SequenceExpressionBuilder(ExpressionBuilder[MatchTree, MismatchTree]):
                 'element builders, '
                 f'but got {len(element_builder_indices)!r}.'
             )
-        if (
-            len(
-                invalid_type_element_builder_indices := [
-                    element_builder_index
-                    for element_builder_index in element_builder_indices
-                    if not isinstance(element_builder_index, int)
-                ]
-            )
-            > 0
-        ):
-            raise TypeError(invalid_type_element_builder_indices)
+        _validate_sequence_of_int(element_builder_indices)
         if (
             len(
                 invalid_value_element_builder_indices := [
@@ -2785,10 +2766,8 @@ class ZeroOrMoreExpressionBuilder(
         rule_expression_builder_indices: Sequence[int],
     ) -> ExpressionBuilder[MatchTreeChild, AnyMismatch]:
         result = expression_builders[self._expression_builder_index]
-        assert _is_expression_builder(
+        assert _is_match_tree_expression_builder(
             result,
-            expected_match_cls=MatchLeaf | MatchTree | RuleMatch,
-            expected_mismatch_cls=AnyMismatch,
             expression_builders=expression_builders,
             rule_expression_builder_indices=rule_expression_builder_indices,
         ), result
@@ -2830,6 +2809,8 @@ class ZeroOrMoreExpressionBuilder(
 
     __slots__ = ('_expression_builder_index',)
 
+    @override
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {ZeroOrMoreExpressionBuilder.__qualname__!r} '
@@ -2946,6 +2927,7 @@ class ZeroRepetitionRangeExpressionBuilder(
 
     __slots__ = '_end', '_expression_builder_index'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {ZeroRepetitionRangeExpressionBuilder.__qualname__!r} '
@@ -2982,10 +2964,8 @@ class ZeroRepetitionRangeExpressionBuilder(
         rule_expression_builder_indices: Sequence[int],
     ) -> ExpressionBuilder[MatchTreeChild, AnyMismatch]:
         result = expression_builders[self._expression_builder_index]
-        assert _is_expression_builder(
+        assert _is_match_tree_expression_builder(
             result,
-            expected_match_cls=MatchLeaf | MatchTree | RuleMatch,
-            expected_mismatch_cls=AnyMismatch,
             expression_builders=expression_builders,
             rule_expression_builder_indices=rule_expression_builder_indices,
         ), result
@@ -3036,7 +3016,7 @@ class ZeroRepetitionRangeExpressionBuilder(
 
 
 def _check_that_expression_builder_is_progressing(
-    value: ExpressionBuilder[Any, Any],
+    value: ExpressionBuilder[AnyMatch, AnyMismatch],
     /,
     *,
     expression_builders: Sequence[ExpressionBuilder[AnyMatch, AnyMismatch]],
@@ -3052,25 +3032,16 @@ def _check_that_expression_builder_is_progressing(
         )
 
 
-def _is_expression_builder(
+def _is_match_tree_expression_builder(
     value: ExpressionBuilder[AnyMatch, AnyMismatch],
     /,
     *,
-    expected_match_cls: type[MatchT_co] | UnionType,
-    expected_mismatch_cls: type[MismatchT_co] | UnionType,
     expression_builders: Sequence[ExpressionBuilder[AnyMatch, AnyMismatch]],
     rule_expression_builder_indices: Sequence[int],
-) -> TypeGuard[ExpressionBuilder[MatchT_co, MismatchT_co]]:
+) -> TypeIs[ExpressionBuilder[MatchTreeChild, AnyMismatch]]:
     return all(
-        issubclass(match_cls, expected_match_cls)
+        issubclass(match_cls, (MatchLeaf, MatchTree, RuleMatch))
         for match_cls in value.to_match_classes(
-            expression_builders=expression_builders,
-            rule_expression_builder_indices=rule_expression_builder_indices,
-            visited_rule_indices=set(),
-        )
-    ) and all(
-        issubclass(mismatch_cls, expected_mismatch_cls)
-        for mismatch_cls in value.to_mismatch_classes(
             expression_builders=expression_builders,
             rule_expression_builder_indices=rule_expression_builder_indices,
             visited_rule_indices=set(),
@@ -3078,13 +3049,25 @@ def _is_expression_builder(
     )
 
 
-def _validate_expression_builder_index(value: Any, /) -> None:
+def _validate_expression_builder_index(value: object, /) -> None:
     if not isinstance(value, int):
         raise TypeError(type(value))
     if not (0 <= value <= sys.maxsize):
         raise ValueError(value)
 
 
-def _validate_repetition_expression_builder_bound(value: Any, /) -> None:
+def _validate_sequence_of_int(value: Sequence[object], /) -> None:
+    if (
+        len(
+            invalid_elements := [
+                element for element in value if not isinstance(element, int)
+            ]
+        )
+        > 0
+    ):
+        raise TypeError(invalid_elements)
+
+
+def _validate_repetition_expression_builder_bound(value: object, /) -> None:
     if not isinstance(value, int):
         raise TypeError(type(value))

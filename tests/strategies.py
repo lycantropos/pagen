@@ -3,8 +3,7 @@ from _operator import add
 from collections.abc import Callable, Mapping, Sequence
 from enum import IntEnum, auto
 from functools import partial, wraps
-from operator import itemgetter
-from typing import Any, Final, TypeVar
+from typing import Final, TypeVar
 
 from hypothesis import strategies as st
 from typing_extensions import Unpack
@@ -35,11 +34,11 @@ ExpressionRegistrator = Callable[[GrammarBuilder, CategorizedRuleNames], int]
 _T = TypeVar('_T')
 
 
-def partial_right(
-    function: Callable[..., _T], *tail_args: Any, **tail_kwargs: Any
+def partial_right(  # type: ignore[explicit-any]
+    function: Callable[..., _T], /, *tail_args: object, **tail_kwargs: object
 ) -> Callable[..., _T]:
     @wraps(function)
-    def wrapped(*head_args: Any, **head_kwargs: Any) -> _T:
+    def wrapped(*head_args: object, **head_kwargs: object) -> _T:
         return function(*head_args, *tail_args, **head_kwargs, **tail_kwargs)
 
     return wrapped
@@ -200,11 +199,11 @@ def to_grammar_builder_strategy(
             grammar_builder: GrammarBuilder,
             categorized_rule_names: CategorizedRuleNames,
             result_expression_registrator: Callable[
-                [GrammarBuilder, int, Unpack[tuple[Any, ...]]], int
+                [GrammarBuilder, int, Unpack[tuple[object, ...]]], int
             ],
             wrapped_expression_registrator: ExpressionRegistrator,
             /,
-            *args: Any,
+            *args: object,
         ) -> int:
             return result_expression_registrator(
                 grammar_builder,
@@ -249,6 +248,14 @@ def to_grammar_builder_strategy(
         ) -> Sequence[_T]:
             index = offset % len(sequence)
             return [*sequence[:index], value, *sequence[index:]]
+
+        def to_uncategorized_expression_registrators(
+            value: Sequence[tuple[ExpressionCategory, ExpressionRegistrator]],
+            /,
+        ) -> list[ExpressionRegistrator]:
+            return [
+                expression_registrator for _, expression_registrator in value
+            ]
 
         return st.one_of(
             st.builds(
@@ -335,8 +342,7 @@ def to_grammar_builder_strategy(
                             )
                         )
                     )
-                    .map(partial(map, itemgetter(1)))
-                    .map(list)
+                    .map(to_uncategorized_expression_registrators)
                 ),
                 step_strategy,
                 st.integers(0),

@@ -1,16 +1,11 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import (
-    Any,
-    ClassVar,
-    Self,
-    TypeAlias,
-    TypeGuard,
-    TypeVar,
-    final,
-    overload,
-)
+from typing import ClassVar, Self, TypeAlias, TypeGuard, TypeVar, final
+
+from typing_extensions import override
+
+from .utils import ensure_type
 
 
 @final
@@ -18,23 +13,18 @@ class LookaheadMatch:
     characters: ClassVar[str] = ''
     characters_count: ClassVar[int] = 0
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {LookaheadMatch.__qualname__!r} '
             'is not an acceptable base type'
         )
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool:
-        pass
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any:
-        pass
-
-    def __eq__(self, other: Any, /) -> Any:
+    @override
+    def __eq__(self, other: object, /) -> bool:
         return isinstance(other, LookaheadMatch) or NotImplemented
 
+    @override
     def __repr__(self, /) -> str:
         return f'{type(self).__qualname__}()'
 
@@ -51,35 +41,29 @@ class MatchLeaf:
 
     __slots__ = ('_characters',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {MatchLeaf.__qualname__!r} is not an acceptable base type'
         )
 
     def __new__(cls, /, *, characters: str) -> Self:
-        if not isinstance(characters, str):
-            raise TypeError(type(characters))
+        characters = ensure_type(characters, (str,))
         self = super().__new__(cls)
         self._characters = characters
         return self
 
     _characters: str
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool:
-        pass
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any:
-        pass
-
-    def __eq__(self, other: Any, /) -> Any:
+    @override
+    def __eq__(self, other: object, /) -> bool:
         return (
             self._characters == other._characters
             if isinstance(other, MatchLeaf)
             else NotImplemented
         )
 
+    @override
     def __repr__(self, /) -> str:
         return f'{type(self).__qualname__}(characters={self._characters!r})'
 
@@ -102,6 +86,7 @@ class MatchTree:
 
     __slots__ = ('_children',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {MatchTree.__qualname__!r} is not an acceptable base type'
@@ -133,21 +118,15 @@ class MatchTree:
 
     _children: Sequence[MatchTreeChild]
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool:
-        pass
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any:
-        pass
-
-    def __eq__(self, other: Any, /) -> Any:
+    @override
+    def __eq__(self, other: object, /) -> bool:
         return (
             self._children == other._children
             if isinstance(other, MatchTree)
             else NotImplemented
         )
 
+    @override
     def __repr__(self, /) -> str:
         return f'{type(self).__qualname__}(children={self.children!r})'
 
@@ -172,17 +151,17 @@ class RuleMatch:
 
     __slots__ = '_match', '_rule_name'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {RuleMatch.__qualname__!r} is not an acceptable base type'
         )
 
     def __new__(cls, rule_name: str, /, *, match: AnyMatch) -> Self:
-        _validate_rule_name(rule_name)
-        if not isinstance(
-            match, LookaheadMatch | MatchLeaf | MatchTree | RuleMatch
-        ):
-            raise TypeError(type(match))
+        rule_name = ensure_type(rule_name, (str,))
+        match = ensure_type(
+            match, (LookaheadMatch, MatchLeaf, MatchTree, RuleMatch)
+        )
         self = super().__new__(cls)
         self._match, self._rule_name = match, rule_name
         return self
@@ -190,15 +169,8 @@ class RuleMatch:
     _match: AnyMatch
     _rule_name: str
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool:
-        pass
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any:
-        pass
-
-    def __eq__(self, other: Any, /) -> Any:
+    @override
+    def __eq__(self, other: object, /) -> bool:
         return (
             (
                 self._rule_name == other._rule_name
@@ -208,6 +180,7 @@ class RuleMatch:
             else NotImplemented
         )
 
+    @override
     def __repr__(self, /) -> str:
         return (
             f'{type(self).__qualname__}'
@@ -236,8 +209,3 @@ def is_match_tree_child(value: AnyMatch, /) -> TypeGuard[MatchTreeChild]:
     return isinstance(value, MatchLeaf | MatchTree) or (
         isinstance(value, RuleMatch) and is_match_tree_child(value.match)
     )
-
-
-def _validate_rule_name(rule_name: str | None, /) -> None:
-    if not isinstance(rule_name, str | None):
-        raise TypeError(type(rule_name))

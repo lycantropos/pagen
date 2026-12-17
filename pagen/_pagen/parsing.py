@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import contextlib
 import inspect
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Mapping
 from enum import StrEnum, unique
 from typing import ClassVar, Final, TypeVar
 
 from typing_extensions import override
 
-from . import CharacterRange, CharacterSet
+from .character_containers import CharacterRange, CharacterSet
 from .constants import (
     CHARACTER_CLASS_SPECIAL_CHARACTERS,
     COMMON_SPECIAL_CHARACTERS,
@@ -800,6 +800,8 @@ class MatchTreeVisitor:
             self._generic_visit,
         )(match)
 
+    @override
+    @override
     def __init_subclass__(cls, /) -> None:
         rule_match_visitor_signature = inspect.signature(
             cls._visit_rule_match, eval_str=True
@@ -1138,29 +1140,29 @@ class TreeToGrammarVisitor(MatchTreeVisitor):
         )
 
     @contextlib.contextmanager
-    def _push_character_class_characters(self, /) -> Iterator[list[str]]:
+    def _push_character_class_characters(self, /) -> Generator[list[str]]:
         with _push_sublist(self._character_class_characters) as result:
             yield result
 
     @contextlib.contextmanager
     def _push_character_class_elements(
         self, /
-    ) -> Iterator[list[CharacterRange | CharacterSet]]:
+    ) -> Generator[list[CharacterRange | CharacterSet]]:
         with _push_sublist(self._character_class_elements) as result:
             yield result
 
     @contextlib.contextmanager
-    def _push_expression_builder_indices(self, /) -> Iterator[list[int]]:
+    def _push_expression_builder_indices(self, /) -> Generator[list[int]]:
         with _push_sublist(self._expression_builder_indices) as result:
             yield result
 
     @contextlib.contextmanager
-    def _push_literal_characters(self, /) -> Iterator[list[str]]:
+    def _push_literal_characters(self, /) -> Generator[list[str]]:
         with _push_sublist(self._literal_characters) as result:
             yield result
 
     @contextlib.contextmanager
-    def _push_unsigned_integers(self, /) -> Iterator[list[int]]:
+    def _push_unsigned_integers(self, /) -> Generator[list[int]]:
         with _push_sublist(self._unsigned_integers) as result:
             yield result
 
@@ -1213,11 +1215,11 @@ _T = TypeVar('_T')
 
 
 @contextlib.contextmanager
-def _push_sublist(nested_list: list[list[_T]], /) -> Iterator[list[_T]]:
+def _push_sublist(nested_list: list[list[_T]], /) -> Generator[list[_T]]:
     result: list[_T] = []
     nested_list.append(result)
     try:
         yield result
     finally:
-        last_expression_builders = nested_list.pop()
-        assert last_expression_builders is result
+        last_element = nested_list.pop()
+        assert last_element is result

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from typing import Any, Self, final, overload
+from typing import Self, final
 
 from typing_extensions import override
 
@@ -39,14 +39,8 @@ class RuleData:
         self._expression, self._name = expression, name
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             (
                 self._name == other._name
@@ -105,6 +99,7 @@ class LeftRecursiveRuleBuilder(RuleBuilder):
 
     __slots__ = ('_data',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {LeftRecursiveRuleBuilder.__qualname__!r} '
@@ -118,14 +113,8 @@ class LeftRecursiveRuleBuilder(RuleBuilder):
         self._data = RuleData(name, expression)
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             self._data == other._data
             if isinstance(other, LeftRecursiveRuleBuilder)
@@ -162,6 +151,7 @@ class NonLeftRecursiveRuleBuilder(RuleBuilder):
 
     __slots__ = ('_data',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {NonLeftRecursiveRuleBuilder.__qualname__!r} '
@@ -175,14 +165,8 @@ class NonLeftRecursiveRuleBuilder(RuleBuilder):
         self._data = RuleData(name, expression)
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             self._data == other._data
             if isinstance(other, NonLeftRecursiveRuleBuilder)
@@ -257,6 +241,7 @@ class LeftRecursiveRule(Rule):
 
     __slots__ = '_cache', '_data'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {LeftRecursiveRule.__qualname__!r} '
@@ -275,14 +260,8 @@ class LeftRecursiveRule(Rule):
         self._cache, self._data = cache, data
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             (self._data == other._data and self._cache == other._cache)
             if isinstance(other, LeftRecursiveRule)
@@ -325,6 +304,7 @@ class NonLeftRecursiveRule(Rule):
 
     __slots__ = '_cache', '_data'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {NonLeftRecursiveRule.__qualname__!r} '
@@ -342,14 +322,8 @@ class NonLeftRecursiveRule(Rule):
         self._cache, self._data = cache, data
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             (self._data == other._data and self._cache == other._cache)
             if isinstance(other, NonLeftRecursiveRule)

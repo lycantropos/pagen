@@ -2,9 +2,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from functools import total_ordering
-from typing import Any, ClassVar, Self, TypeAlias, final, overload
+from types import NoneType
+from typing import ClassVar, Self, TypeAlias, final
 
 from typing_extensions import override
+
+from pagen._pagen.utils import ensure_sequence_of_type, ensure_type
 
 from .expressions import is_failure, is_success
 from .match import RuleMatch
@@ -101,12 +104,9 @@ class Grammar:
         *,
         line_separator: str | None = '\n',
     ) -> Self:
-        if not isinstance(rule_names, Sequence):
-            raise TypeError(type(rule_names))
-        if not isinstance(rule_builders, Sequence):
-            raise TypeError(type(rule_builders))
-        if not isinstance(line_separator, str | None):
-            raise TypeError(type(line_separator))
+        rule_names = ensure_sequence_of_type(rule_names, (str,))
+        rule_builders = ensure_sequence_of_type(rule_builders, (RuleBuilder,))
+        line_separator = ensure_type(line_separator, (str, NoneType))
         if len(rule_builders) < cls.MIN_RULE_BUILDERS_COUNT:
             raise ValueError(
                 f'At least {cls.MIN_RULE_BUILDERS_COUNT!r} '
@@ -123,14 +123,8 @@ class Grammar:
         )
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             (
                 self._rule_names == other._rule_names
@@ -287,7 +281,7 @@ class TextPosition:
         return self
 
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             (
                 self._line_number == other._line_number
@@ -404,7 +398,7 @@ def _format_expected_message(
     max_line_length: int = 79,
     origin_path_separator: str = ' <- ',
     suffix: str = ')',
-) -> str | Any:
+) -> str:
     prefix = f'+- expected {expected_message} (from '
     characters_left = max_line_length - (
         len(prefix) + len(suffix) + len(origin_path[-1])

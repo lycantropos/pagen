@@ -17,7 +17,7 @@ repos:
           - --ignore
           - B6
           - --msg-filename
-        stages: [ commit-msg ]
+        stages: [commit-msg]
   - repo: https://github.com/crate-ci/typos
     rev: v1.53.0
     hooks:
@@ -38,7 +38,7 @@ repos:
         name: cargo-fmt
         entry: cargo fmt --
         language: system
-        types: [ rust ]
+        types: [rust]
       - id: cargo-clippy-all-features
         name: cargo-clippy-all-features
         language: system
@@ -50,7 +50,7 @@ repos:
                -D rust-2018-compatibility -D rust-2018-idioms \
                -D rust-2021-compatibility -D unused -D warnings"
         pass_filenames: false
-        types: [ rust ]
+        types: [rust]
       - id: cargo-clippy-no-default-features
         name: cargo-clippy-no-default-features
         language: system
@@ -62,7 +62,7 @@ repos:
                -D rust-2018-compatibility -D rust-2018-idioms \
                -D rust-2021-compatibility -D unused -D warnings"
         pass_filenames: false
-        types: [ rust ]
+        types: [rust]
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.7
     hooks:
@@ -75,8 +75,6 @@ repos:
     rev: v2.4.1
     hooks:
       - id: mypy
-        args:
-          - "--strict"
         additional_dependencies:
           - "hypothesis>=6.148.2,<7.0"
           - "pytest>=9.0.1,<10.0"

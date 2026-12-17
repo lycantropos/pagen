@@ -1,8 +1,7 @@
 import os
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from datetime import timedelta
-from typing import cast
 
 import pytest
 from hypothesis import HealthCheck, settings
@@ -16,17 +15,10 @@ settings.register_profile(
     suppress_health_check=[HealthCheck.too_slow],
 )
 
-# FIXME:
-#  workaround until https://github.com/pytest-dev/pluggy/issues/191 is fixed
-hookimpl = cast(
-    Callable[..., Callable[[Callable[..., None]], Callable[..., None]]],
-    pytest.hookimpl,
-)
-
 if on_ci:
     time_left = timedelta(hours=1)
 
-    @hookimpl(tryfirst=True)
+    @pytest.hookimpl(tryfirst=True)
     def pytest_runtest_call(item: pytest.Function) -> None:
         set_deadline = settings(deadline=time_left / max_examples)
         item.obj = set_deadline(item.obj)
@@ -42,7 +34,7 @@ if on_ci:
             time_left = max(duration, time_left) - duration
 
 
-@hookimpl(trylast=True)
+@pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(
     session: pytest.Session, exitstatus: pytest.ExitCode
 ) -> None:

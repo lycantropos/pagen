@@ -6,6 +6,8 @@ from typing import ClassVar, Self, TypeAlias, TypeVar, final
 
 from typing_extensions import override
 
+from .utils import ensure_sequence_of_type
+
 
 @final
 class MismatchLeaf:
@@ -32,6 +34,7 @@ class MismatchLeaf:
         '_stop_index',
     )
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {MismatchLeaf.__qualname__!r} '
@@ -100,6 +103,7 @@ class MismatchTree:
     def stop_index(self, /) -> int:
         return self._children[-1].stop_index
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {MismatchLeaf.__qualname__!r} '
@@ -116,20 +120,9 @@ class MismatchTree:
                 f'Expected at least {cls.MIN_CHILDREN_COUNT!r} children, '
                 f'but got {children!r}.'
             )
-        if (
-            len(
-                invalid_children := [
-                    child
-                    for child in children
-                    if not isinstance(child, AnyMismatch)
-                ]
-            )
-            > 0
-        ):
-            raise TypeError(
-                f'All children must have type {AnyMismatch}, '
-                f'but got {invalid_children!r}.'
-            )
+        children = ensure_sequence_of_type(
+            children, (MismatchLeaf, MismatchTree)
+        )
         self = super().__new__(cls)
         self._children, self._origin_name = children, origin_name
         return self
@@ -153,14 +146,14 @@ MismatchT_co = TypeVar(
 )
 
 
-def _validate_index(index: int) -> None:
+def _validate_index(index: object) -> None:
     if not isinstance(index, int):
         raise TypeError(type(index))
     if not (0 <= index <= sys.maxsize):
         raise ValueError(index)
 
 
-def _validate_origin_name(value: str, /) -> None:
+def _validate_origin_name(value: object, /) -> None:
     if not isinstance(value, str):
         raise TypeError(type(value))
     if len(value.strip()) < 1:

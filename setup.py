@@ -1,18 +1,19 @@
 import sys
-from typing import Any
 
 from setuptools import find_packages, setup
 
 project_base_url = 'https://github.com/lycantropos/pagen/'
-parameters: dict[str, Any] = dict(
-    packages=find_packages(exclude=('tests', 'tests.*')),
-    url=project_base_url,
-    download_url=project_base_url + 'archive/master.zip',
-)
+download_url = project_base_url + 'archive/master.zip'
+packages = find_packages(exclude=('tests', 'tests.*'))
 if sys.implementation.name == 'cpython':
     from setuptools_rust import RustExtension
 
-    parameters.update(
-        rust_extensions=[RustExtension('pagen._cpagen')], zip_safe=False
+    setup(
+        packages=packages,
+        url=project_base_url,
+        download_url=download_url,
+        rust_extensions=[RustExtension('pagen._cpagen')],
+        zip_safe=False,
     )
-setup(**parameters)
+else:
+    setup(packages=packages, url=project_base_url, download_url=download_url)

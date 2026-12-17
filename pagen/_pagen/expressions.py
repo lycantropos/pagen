@@ -7,14 +7,12 @@ from enum import IntEnum, auto, unique
 from types import MappingProxyType
 from typing import (
     TYPE_CHECKING,
-    Any,
     ClassVar,
     Generic,
     Self,
     TypeAlias,
     TypeGuard,
     final,
-    overload,
 )
 
 from typing_extensions import TypeIs, override
@@ -59,6 +57,7 @@ class EvaluationFailure(Generic[MismatchT_co]):
 
     __slots__ = ('_mismatch',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {EvaluationFailure.__qualname__!r} '
@@ -91,6 +90,7 @@ class EvaluationSuccess(Generic[MatchT_co, MismatchT_co]):
 
     __slots__ = '_match', '_mismatch'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {EvaluationSuccess.__qualname__!r} '
@@ -146,7 +146,7 @@ class Expression(ABC, Generic[MatchT_co, MismatchT_co]):
         )
 
     def is_valid_result(
-        self, value: EvaluationResult[Any, Any], /
+        self, value: EvaluationResult[AnyMatch, AnyMismatch], /
     ) -> TypeGuard[EvaluationResult[MatchT_co, MismatchT_co]]:
         return (
             (match := value.match) is None or self.is_valid_match(match)
@@ -173,20 +173,17 @@ class Expression(ABC, Generic[MatchT_co, MismatchT_co]):
     ) -> EvaluationFailure[MismatchT_co]:
         raise NotImplementedError
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
+    @override
     @abstractmethod
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         raise NotImplementedError
 
+    @override
     @abstractmethod
     def __repr__(self, /) -> str:
         raise NotImplementedError
 
+    @override
     @abstractmethod
     def __str__(self, /) -> str:
         raise NotImplementedError
@@ -249,20 +246,15 @@ class AnyCharacterExpression(Expression[MatchLeaf, MismatchLeaf]):
 
     __slots__ = ()
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {AnyCharacterExpression.__qualname__!r} '
             'is not an acceptable base type'
         )
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return isinstance(other, AnyCharacterExpression) or NotImplemented
 
     @override
@@ -340,6 +332,7 @@ class CharacterClassExpression(Expression[MatchLeaf, MismatchLeaf]):
 
     __slots__ = ('_elements',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {CharacterClassExpression.__qualname__!r} '
@@ -359,14 +352,8 @@ class CharacterClassExpression(Expression[MatchLeaf, MismatchLeaf]):
         self._elements = merge_consecutive_character_sets(elements)
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             self._elements == other._elements
             if isinstance(other, CharacterClassExpression)
@@ -450,6 +437,7 @@ class ComplementedCharacterClassExpression(
 
     __slots__ = ('_elements',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {ComplementedCharacterClassExpression.__qualname__!r} '
@@ -469,14 +457,8 @@ class ComplementedCharacterClassExpression(
         self._elements = merge_consecutive_character_sets(elements)
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             self._elements == other._elements
             if isinstance(other, ComplementedCharacterClassExpression)
@@ -566,6 +548,7 @@ class ExactRepetitionExpression(Expression[MatchTree, MismatchTree]):
 
     __slots__ = '_count', '_expression'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {ExactRepetitionExpression.__qualname__!r} '
@@ -587,14 +570,8 @@ class ExactRepetitionExpression(Expression[MatchTree, MismatchTree]):
         self._count, self._expression = count, expression
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             (
                 self._count == other._count
@@ -669,7 +646,7 @@ class LiteralExpression(Expression[MatchLeaf, MismatchLeaf]):
         )
 
     @classmethod
-    def _validate_characters(cls, value: str, /) -> None:
+    def _validate_characters(cls, value: object, /) -> None:
         if not isinstance(value, str):
             raise TypeError(type(value))
         if len(value) < cls.MIN_CHARACTERS_COUNT:
@@ -681,14 +658,8 @@ class LiteralExpression(Expression[MatchLeaf, MismatchLeaf]):
 
     __slots__ = ()
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             self.characters == other.characters
             if isinstance(other, type(self))
@@ -711,6 +682,7 @@ class DoubleQuotedLiteralExpression(LiteralExpression):
 
     __slots__ = ('_characters',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {DoubleQuotedLiteralExpression.__qualname__!r} '
@@ -741,6 +713,7 @@ class SingleQuotedLiteralExpression(LiteralExpression):
 
     __slots__ = ('_characters',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {SingleQuotedLiteralExpression.__qualname__!r} '
@@ -816,6 +789,7 @@ class NegativeLookaheadExpression(Expression[LookaheadMatch, AnyMismatch]):
 
     __slots__ = ('_expression',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {NegativeLookaheadExpression.__qualname__!r} '
@@ -831,14 +805,8 @@ class NegativeLookaheadExpression(Expression[LookaheadMatch, AnyMismatch]):
         self._expression = expression
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             self._expression == other._expression
             if isinstance(other, NegativeLookaheadExpression)
@@ -907,6 +875,7 @@ class OneOrMoreExpression(Expression[MatchTree, MismatchTree]):
     def to_match_classes(self, /) -> Iterable[type[MatchTree]]:
         yield MatchTree
 
+    @override
     def to_mismatch_classes(self, /) -> Iterable[type[MismatchTree]]:
         yield MismatchTree
 
@@ -932,6 +901,7 @@ class OneOrMoreExpression(Expression[MatchTree, MismatchTree]):
 
     __slots__ = ('_expression',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {OneOrMoreExpression.__qualname__!r} '
@@ -947,14 +917,8 @@ class OneOrMoreExpression(Expression[MatchTree, MismatchTree]):
         self._expression = expression
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             self._expression == other._expression
             if isinstance(other, OneOrMoreExpression)
@@ -996,6 +960,7 @@ class OptionalExpression(Expression[AnyMatch, AnyMismatch]):
             else result
         )
 
+    @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
         return (
             f'{self._expression.to_expected_message(rules=rules)} '
@@ -1021,6 +986,7 @@ class OptionalExpression(Expression[AnyMatch, AnyMismatch]):
 
     __slots__ = ('_expression',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {OptionalExpression.__qualname__!r} '
@@ -1036,14 +1002,8 @@ class OptionalExpression(Expression[AnyMatch, AnyMismatch]):
         self._expression = expression
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             self._expression == other._expression
             if isinstance(other, OptionalExpression)
@@ -1119,6 +1079,7 @@ class PositiveLookaheadExpression(Expression[LookaheadMatch, MismatchLeaf]):
 
     __slots__ = ('_expression',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {PositiveLookaheadExpression.__qualname__!r} '
@@ -1134,14 +1095,8 @@ class PositiveLookaheadExpression(Expression[LookaheadMatch, MismatchLeaf]):
         self._expression = expression
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             self._expression == other._expression
             if isinstance(other, PositiveLookaheadExpression)
@@ -1241,6 +1196,7 @@ class PositiveOrMoreExpression(Expression[MatchTree, AnyMismatch]):
 
     __slots__ = '_expression', '_start'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {PositiveOrMoreExpression.__qualname__!r} '
@@ -1262,14 +1218,8 @@ class PositiveOrMoreExpression(Expression[MatchTree, AnyMismatch]):
         self._expression, self._start = expression, start
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             (
                 self._start == other._start
@@ -1389,6 +1339,7 @@ class PositiveRepetitionRangeExpression(Expression[MatchTree, MismatchTree]):
 
     __slots__ = '_end', '_expression', '_start'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {PositiveRepetitionRangeExpression.__qualname__!r} '
@@ -1421,14 +1372,8 @@ class PositiveRepetitionRangeExpression(Expression[MatchTree, MismatchTree]):
         self._expression, self._end, self._start = expression, end, start
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             (
                 self._start == other._start
@@ -1522,6 +1467,7 @@ class PrioritizedChoiceExpression(Expression[AnyMatch, AnyMismatch]):
 
     __slots__ = ('_variants',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {PrioritizedChoiceExpression.__qualname__!r} '
@@ -1536,14 +1482,8 @@ class PrioritizedChoiceExpression(Expression[AnyMatch, AnyMismatch]):
         self._variants = variants
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             (
                 len(self._variants) == len(other._variants)
@@ -1617,6 +1557,7 @@ class RuleReference(Expression[RuleMatch, AnyMismatch]):
 
     __slots__ = '_index', '_mismatch_classes', '_name'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {RuleReference.__qualname__!r} '
@@ -1642,14 +1583,8 @@ class RuleReference(Expression[RuleMatch, AnyMismatch]):
         )
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any) -> Any:
+    def __eq__(self, other: object) -> bool:
         return (
             (
                 self._index == other._index
@@ -1747,6 +1682,7 @@ class SequenceExpression(Expression[MatchTree, MismatchTree]):
     def to_match_classes(self, /) -> Iterable[type[MatchTree]]:
         yield MatchTree
 
+    @override
     def to_mismatch_classes(self, /) -> Iterable[type[MismatchTree]]:
         yield MismatchTree
 
@@ -1772,6 +1708,7 @@ class SequenceExpression(Expression[MatchTree, MismatchTree]):
 
     __slots__ = ('_elements',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {SequenceExpression.__qualname__!r} '
@@ -1790,14 +1727,8 @@ class SequenceExpression(Expression[MatchTree, MismatchTree]):
         self._elements = elements
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any, /) -> Any:
+    def __eq__(self, other: object, /) -> bool:
         return (
             (
                 len(self._elements) == len(other._elements)
@@ -1902,6 +1833,7 @@ class ZeroOrMoreExpression(
 
     __slots__ = ('_expression',)
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {ZeroOrMoreExpression.__qualname__!r} '
@@ -1917,14 +1849,8 @@ class ZeroOrMoreExpression(
         self._expression = expression
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any) -> Any:
+    def __eq__(self, other: object) -> bool:
         return (
             self._expression == other._expression
             if isinstance(other, ZeroOrMoreExpression)
@@ -2021,6 +1947,7 @@ class ZeroRepetitionRangeExpression(
 
     __slots__ = '_end', '_expression'
 
+    @override
     def __init_subclass__(cls, /) -> None:
         raise TypeError(
             f'type {ZeroRepetitionRangeExpression.__qualname__!r} '
@@ -2043,14 +1970,8 @@ class ZeroRepetitionRangeExpression(
         self._end, self._expression = end, expression
         return self
 
-    @overload
-    def __eq__(self, other: Self, /) -> bool: ...
-
-    @overload
-    def __eq__(self, other: Any, /) -> Any: ...
-
     @override
-    def __eq__(self, other: Any) -> Any:
+    def __eq__(self, other: object) -> bool:
         return (
             self._expression == other._expression
             if isinstance(other, ZeroRepetitionRangeExpression)
@@ -2069,11 +1990,13 @@ class ZeroRepetitionRangeExpression(
         return f'{expression_str}{{,{self._end}}}'
 
 
-def is_failure(value: Any, /) -> TypeIs[EvaluationFailure[Any]]:
+def is_failure(value: object, /) -> TypeIs[EvaluationFailure[AnyMismatch]]:
     return isinstance(value, EvaluationFailure)
 
 
-def is_success(value: Any, /) -> TypeIs[EvaluationSuccess[Any, Any]]:
+def is_success(
+    value: object, /
+) -> TypeIs[EvaluationSuccess[AnyMatch, AnyMismatch]]:
     return isinstance(value, EvaluationSuccess)
 
 
@@ -2116,7 +2039,7 @@ def _escape_single_quoted_literal_characters(
 
 
 def _is_progressing_expression(
-    value: Expression[Any, Any], /
+    value: Expression[AnyMatch, AnyMismatch], /
 ) -> TypeIs[Expression[MatchTreeChild, AnyMismatch]]:
     return not any(
         issubclass(match_cls, LookaheadMatch)
@@ -2125,25 +2048,27 @@ def _is_progressing_expression(
 
 
 def _to_nested_expression_str(
-    value: Expression[Any, Any], /, *, parent_precedence: int
+    value: Expression[AnyMatch, AnyMismatch], /, *, parent_precedence: int
 ) -> str:
     return (
         f'({value})' if parent_precedence >= value.precedence() else str(value)
     )
 
 
-def _validate_expression(value: Any, /) -> None:
+def _validate_expression(value: object, /) -> None:
     if not isinstance(value, Expression):
         raise TypeError(type(value))
 
 
-def _validate_progressing_expression(value: Expression[Any, Any], /) -> None:
+def _validate_progressing_expression(
+    value: Expression[AnyMatch, AnyMismatch], /
+) -> None:
     if not _is_progressing_expression(value):
         raise ValueError(
             f'Expected progressing expression, but got {value!r}.'
         )
 
 
-def _validate_repetition_bound(value: Any, /) -> None:
+def _validate_repetition_bound(value: object, /) -> None:
     if not isinstance(value, int):
         raise TypeError(type(value))
