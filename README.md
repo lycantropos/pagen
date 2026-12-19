@@ -49,7 +49,8 @@ from [Bryan Ford's original paper](https://bford.info/pub/lang/peg.pdf)
 (with a slight modification to the `Sequence` rule making it non-nullable)
 
 ```python
->>> from pagen.parsing import is_mismatch, parse_grammar
+>>> from pagen.models import RuleMatch
+>>> from pagen.parsing import parse_grammar
 >>> peg_grammar_string = """\
 ... # Hierarchical syntax
 ... Grammar <- Spacing Definition+ EndOfFile
@@ -91,8 +92,9 @@ from [Bryan Ford's original paper](https://bford.info/pub/lang/peg.pdf)
 ... EndOfFile <- !.
 ... """
 >>> peg_grammar = parse_grammar(peg_grammar_string)
->>> not is_mismatch(
-...     peg_grammar.parse(peg_grammar_string, starting_rule_name='Grammar')
+>>> isinstance(
+...     peg_grammar.parse(peg_grammar_string, starting_rule_name='Grammar'),
+...     RuleMatch,
 ... )
 True
 

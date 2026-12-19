@@ -34,6 +34,15 @@ repos:
           - "--fix"
   - repo: local
     hooks:
+      - id: doctest-md
+        name: doctest-md
+        entry: python -m doctest
+        language: python
+        types: [markdown]
+        additional_dependencies:
+          - "typing-extensions>=4.16.0"
+  - repo: local
+    hooks:
       - id: cargo-fmt
         name: cargo-fmt
         entry: cargo fmt --
