@@ -624,7 +624,7 @@ class ExactRepetitionExpression(Expression[MatchTree, MismatchTree]):
         return f'{expression_str}{{{self._count}}}'
 
 
-class LiteralExpression(Expression[MatchLeaf, MismatchLeaf]):
+class LiteralExpression(Expression[MatchLeaf, MismatchLeaf], ABC):
     MIN_CHARACTERS_COUNT: ClassVar[int] = 1
 
     @classmethod

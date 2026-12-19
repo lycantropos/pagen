@@ -712,7 +712,9 @@ class ExactRepetitionExpressionBuilder(
         return f'{type(self).__qualname__}({self._expression_builder_index!r})'
 
 
-class LiteralExpressionBuilder(ExpressionBuilder[MatchLeaf, MismatchLeaf]):
+class LiteralExpressionBuilder(
+    ExpressionBuilder[MatchLeaf, MismatchLeaf], ABC
+):
     @override
     def always_matches(
         self,
