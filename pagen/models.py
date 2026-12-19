@@ -68,6 +68,7 @@ Rule = _module.Rule
 LookaheadMatch = _module.LookaheadMatch
 MatchLeaf = _module.MatchLeaf
 MatchTree = _module.MatchTree
+RuleMatch = _module.RuleMatch
 
 # mismatches
 MismatchLeaf = _module.MismatchLeaf

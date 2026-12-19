@@ -46,6 +46,7 @@ from .match import (
     LookaheadMatch as LookaheadMatch,
     MatchLeaf as MatchLeaf,
     MatchTree as MatchTree,
+    RuleMatch as RuleMatch,
 )
 from .mismatch import (
     MismatchLeaf as MismatchLeaf,
