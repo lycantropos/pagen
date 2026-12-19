@@ -19,4 +19,4 @@ COPY pagen pagen
 COPY src src
 COPY tests tests
 
-RUN pip install -e .
+RUN pip install -e '.[tests]'
