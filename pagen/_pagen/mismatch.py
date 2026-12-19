@@ -41,7 +41,6 @@ class MismatchLeaf:
             f'is not an acceptable base type'
         )
 
-    @override
     def __new__(
         cls,
         origin_name: str,
@@ -110,7 +109,6 @@ class MismatchTree:
             f'is not an acceptable base type'
         )
 
-    @override
     def __new__(
         cls, origin_name: str, /, *, children: Sequence[AnyMismatch]
     ) -> Self:

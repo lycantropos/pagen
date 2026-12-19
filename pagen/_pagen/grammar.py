@@ -284,7 +284,6 @@ class TextPosition:
 
     __slots__ = '_column_number', '_line_number'
 
-    @override
     def __new__(cls, line_number: int, column_number: int, /) -> Self:
         assert line_number > 0, line_number
         assert column_number > 0, column_number

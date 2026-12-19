@@ -64,7 +64,6 @@ class EvaluationFailure(Generic[MismatchT_co]):
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, mismatch: MismatchT_co, /) -> Self:
         self = super().__new__(cls)
         self._mismatch = mismatch

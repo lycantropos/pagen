@@ -269,7 +269,6 @@ class LeftRecursiveRule(Rule):
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(
         cls,
         data: RuleData,

@@ -3,10 +3,10 @@ from _operator import add
 from collections.abc import Callable, Mapping, Sequence
 from enum import IntEnum, auto
 from functools import partial, wraps
-from typing import Final, TypeVar
+from typing import Final, TypeVar, Unpack
 
 from hypothesis import strategies as st
-from typing_extensions import Unpack
+from typing_extensions import TypeVarTuple
 
 from pagen.models import (
     CharacterRange,
@@ -42,6 +42,9 @@ def partial_right(  # type: ignore[explicit-any]
         return function(*head_args, *tail_args, **head_kwargs, **tail_kwargs)
 
     return wrapped
+
+
+_Ts = TypeVarTuple('_Ts')
 
 
 def to_grammar_builder_strategy(
@@ -195,53 +198,81 @@ def to_grammar_builder_strategy(
     def extend_progressing_expression_registrators(
         step_strategy: st.SearchStrategy[ExpressionRegistrator], /
     ) -> st.SearchStrategy[ExpressionRegistrator]:
+        def append_rest_args_to_grammar_builder_registrator(
+            registrator: Callable[[GrammarBuilder, int, Unpack[_Ts]], int],
+            /,
+            rest_args: tuple[*_Ts],
+        ) -> Callable[[GrammarBuilder, int], int]:
+            def grammar_builder_registrator(
+                grammar_builder: GrammarBuilder,
+                expression_builder_index: int,
+                /,
+            ) -> int:
+                return registrator(
+                    grammar_builder, expression_builder_index, *rest_args
+                )
+
+            return grammar_builder_registrator
+
         def register_wrapping_expression(
-            grammar_builder: GrammarBuilder,
-            categorized_rule_names: CategorizedRuleNames,
             result_expression_registrator: Callable[
-                [GrammarBuilder, int, Unpack[tuple[object, ...]]], int
+                [GrammarBuilder, int], int
             ],
             wrapped_expression_registrator: ExpressionRegistrator,
             /,
-            *args: object,
-        ) -> int:
-            return result_expression_registrator(
-                grammar_builder,
-                wrapped_expression_registrator(
-                    grammar_builder, categorized_rule_names
-                ),
-                *args,
-            )
+        ) -> ExpressionRegistrator:
+
+            def expression_registrator(
+                grammar_builder: GrammarBuilder,
+                categorized_rule_names: CategorizedRuleNames,
+                /,
+            ) -> int:
+                return result_expression_registrator(
+                    grammar_builder,
+                    wrapped_expression_registrator(
+                        grammar_builder, categorized_rule_names
+                    ),
+                )
+
+            return expression_registrator
 
         def register_prioritized_choice_expression(
-            grammar_builder: GrammarBuilder,
-            categorized_rule_names: CategorizedRuleNames,
-            variant_registrators: Sequence[ExpressionRegistrator],
-            /,
-        ) -> int:
-            return grammar_builder.prioritized_choice_expression(
-                [
-                    variant_registrator(
-                        grammar_builder, categorized_rule_names
-                    )
-                    for variant_registrator in variant_registrators
-                ]
-            )
+            variant_registrators: Sequence[ExpressionRegistrator], /
+        ) -> ExpressionRegistrator:
+            def expression_registrator(
+                grammar_builder: GrammarBuilder,
+                categorized_rule_names: CategorizedRuleNames,
+                /,
+            ) -> int:
+                return grammar_builder.prioritized_choice_expression(
+                    [
+                        variant_registrator(
+                            grammar_builder, categorized_rule_names
+                        )
+                        for variant_registrator in variant_registrators
+                    ]
+                )
+
+            return expression_registrator
 
         def register_sequence_expression(
-            grammar_builder: GrammarBuilder,
-            categorized_rule_names: CategorizedRuleNames,
-            element_registrators: Sequence[ExpressionRegistrator],
-            /,
-        ) -> int:
-            return grammar_builder.sequence_expression(
-                [
-                    element_registrator(
-                        grammar_builder, categorized_rule_names
-                    )
-                    for element_registrator in element_registrators
-                ]
-            )
+            element_registrators: Sequence[ExpressionRegistrator], /
+        ) -> ExpressionRegistrator:
+            def expression_registrator(
+                grammar_builder: GrammarBuilder,
+                categorized_rule_names: CategorizedRuleNames,
+                /,
+            ) -> int:
+                return grammar_builder.sequence_expression(
+                    [
+                        element_registrator(
+                            grammar_builder, categorized_rule_names
+                        )
+                        for element_registrator in element_registrators
+                    ]
+                )
+
+            return expression_registrator
 
         def insert_by_offset(
             sequence: Sequence[_T], value: _T, offset: int, /
@@ -257,60 +288,66 @@ def to_grammar_builder_strategy(
                 expression_registrator for _, expression_registrator in value
             ]
 
-        return st.one_of(
+        return (
             st.builds(
-                partial(
-                    partial_right,
-                    register_wrapping_expression,
-                    GrammarBuilder.exact_repetition_expression,
+                register_wrapping_expression,
+                st.tuples(
+                    st.integers(
+                        ExactRepetitionExpression.MIN_COUNT,
+                        MAX_REPETITION_RANGE_BOUND,
+                    )
+                ).map(
+                    partial(
+                        append_rest_args_to_grammar_builder_registrator,
+                        GrammarBuilder.exact_repetition_expression,
+                    )
                 ),
                 step_strategy,
-                st.integers(
-                    ExactRepetitionExpression.MIN_COUNT,
-                    MAX_REPETITION_RANGE_BOUND,
-                ),
-            ),
-            step_strategy.map(
+            )
+            | step_strategy.map(
                 partial(
-                    partial_right,
                     register_wrapping_expression,
                     GrammarBuilder.one_or_more_expression,
                 )
-            ),
-            st.builds(
-                partial(
-                    partial_right,
-                    register_wrapping_expression,
-                    GrammarBuilder.positive_or_more_expression,
+            )
+            | st.builds(
+                register_wrapping_expression,
+                st.tuples(
+                    st.integers(
+                        PositiveOrMoreExpression.MIN_START,
+                        MAX_REPETITION_RANGE_BOUND,
+                    )
+                ).map(
+                    partial(
+                        append_rest_args_to_grammar_builder_registrator,
+                        GrammarBuilder.positive_or_more_expression,
+                    )
                 ),
                 step_strategy,
-                st.integers(
-                    PositiveOrMoreExpression.MIN_START,
-                    MAX_REPETITION_RANGE_BOUND,
-                ),
-            ),
-            st.builds(
-                partial(
-                    partial_right,
-                    register_wrapping_expression,
-                    GrammarBuilder.positive_repetition_range_expression,
-                ),
-                step_strategy,
-                shared_positive_repetition_range_start_strategy,
-                st.builds(
-                    add,
+            )
+            | st.builds(
+                register_wrapping_expression,
+                st.tuples(
                     shared_positive_repetition_range_start_strategy,
-                    st.integers(1, MAX_REPETITION_RANGE_BOUND // 2),
+                    st.builds(
+                        add,
+                        shared_positive_repetition_range_start_strategy,
+                        st.integers(1, MAX_REPETITION_RANGE_BOUND // 2),
+                    ),
+                ).map(
+                    partial(
+                        append_rest_args_to_grammar_builder_registrator,
+                        GrammarBuilder.positive_repetition_range_expression,
+                    )
                 ),
-            ),
-            st.lists(
+                step_strategy,
+            )
+            | st.lists(
                 step_strategy,
                 min_size=2,
                 max_size=MAX_EXPRESSION_BUILDER_ELEMENTS_COUNT,
-            ).map(
-                partial(partial_right, register_prioritized_choice_expression)
-            ),
-            st.builds(
+            ).map(register_prioritized_choice_expression)
+            | st.builds(
                 insert_by_offset,
                 (
                     st.lists(
@@ -346,7 +383,7 @@ def to_grammar_builder_strategy(
                 ),
                 step_strategy,
                 st.integers(0),
-            ).map(partial(partial_right, register_sequence_expression)),
+            ).map(register_sequence_expression)
         )
 
     character_range_strategy = st.lists(

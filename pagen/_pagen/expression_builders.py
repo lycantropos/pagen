@@ -363,7 +363,6 @@ class CharacterClassExpressionBuilder(
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(
         cls, elements: Sequence[CharacterRange | CharacterSet], /
     ) -> Self:
@@ -484,7 +483,6 @@ class ComplementedCharacterClassExpressionBuilder(
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(
         cls, elements: Sequence[CharacterRange | CharacterSet], /
     ) -> Self:
@@ -693,7 +691,6 @@ class ExactRepetitionExpressionBuilder(
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, expression_builder_index: int, count: int, /) -> Self:
         _validate_repetition_expression_builder_bound(count)
         _validate_expression_builder_index(expression_builder_index)
@@ -821,7 +818,6 @@ class DoubleQuotedLiteralExpressionBuilder(LiteralExpressionBuilder):
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, value: str, /) -> Self:
         assert len(value) > 0, value
         self = super().__new__(cls)
@@ -858,7 +854,6 @@ class SingleQuotedLiteralExpressionBuilder(LiteralExpressionBuilder):
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, value: str, /) -> Self:
         assert len(value) > 0, value
         self = super().__new__(cls)
@@ -1037,7 +1032,6 @@ class NegativeLookaheadExpressionBuilder(
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, expression_builder_index: int, /) -> Self:
         _validate_expression_builder_index(expression_builder_index)
         self = super().__new__(cls)
@@ -1171,7 +1165,6 @@ class OneOrMoreExpressionBuilder(ExpressionBuilder[MatchTree, MismatchTree]):
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, expression_builder_index: int, /) -> Self:
         _validate_expression_builder_index(expression_builder_index)
         self = super().__new__(cls)
@@ -1399,7 +1392,6 @@ class OptionalExpressionBuilder(ExpressionBuilder[AnyMatch, AnyMismatch]):
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, expression_builder_index: int, /) -> Self:
         _validate_expression_builder_index(expression_builder_index)
         self = super().__new__(cls)
@@ -1576,7 +1568,6 @@ class PositiveLookaheadExpressionBuilder(
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, expression_builder_index: int, /) -> Self:
         self = super().__new__(cls)
         self._expression_builder_index = expression_builder_index
@@ -1758,7 +1749,6 @@ class PositiveOrMoreExpressionBuilder(
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, expression_builder_index: int, start: int, /) -> Self:
         _validate_repetition_expression_builder_bound(start)
         _validate_expression_builder_index(expression_builder_index)
@@ -1953,7 +1943,6 @@ class PositiveRepetitionRangeExpressionBuilder(
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(
         cls, expression_builder_index: int, start: int, end: int, /
     ) -> Self:
@@ -2184,7 +2173,6 @@ class PrioritizedChoiceExpressionBuilder(
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, variant_builder_indices: Sequence[int], /) -> Self:
         if len(variant_builder_indices) < cls.MIN_VARIANT_BUILDERS_COUNT:
             raise ValueError(
@@ -2427,7 +2415,6 @@ class RuleReferenceBuilder(ExpressionBuilder[RuleMatch, AnyMismatch]):
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, name: str, index: int, /) -> Self:
         assert len(name) > 0, name
         self = super().__new__(cls)
@@ -2620,7 +2607,6 @@ class SequenceExpressionBuilder(ExpressionBuilder[MatchTree, MismatchTree]):
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, element_builder_indices: Sequence[int], /) -> Self:
         if len(element_builder_indices) < cls.MIN_ELEMENT_BUILDERS_COUNT:
             raise ValueError(
@@ -2817,7 +2803,6 @@ class ZeroOrMoreExpressionBuilder(
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, expression_builder_index: int, /) -> Self:
         _validate_expression_builder_index(expression_builder_index)
         self = super().__new__(cls)
@@ -2934,7 +2919,6 @@ class ZeroRepetitionRangeExpressionBuilder(
             'is not an acceptable base type'
         )
 
-    @override
     def __new__(cls, expression_builder_index: int, end: int, /) -> Self:
         _validate_repetition_expression_builder_bound(end)
         _validate_expression_builder_index(expression_builder_index)
