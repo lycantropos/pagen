@@ -24,6 +24,18 @@ class Grammar:
     def rule_names(self, /) -> Sequence[str]:
         return self._rule_names
 
+    def is_equivalent_to(self, other: Grammar, /) -> bool:
+        rule_builders = dict(
+            zip(self._rule_names, self._rule_builders, strict=True)
+        )
+        other_rule_builders = dict(
+            zip(other._rule_names, other._rule_builders, strict=True)
+        )
+        return rule_builders.keys() == other_rule_builders.keys() and all(
+            rule_builder.is_equivalent_to(other_rule_builders[rule_name])
+            for rule_name, rule_builder in rule_builders.items()
+        )
+
     def parse(self, value: str, /, *, starting_rule_name: str) -> RuleMatch:
         try:
             starting_rule_index = self._rule_names.index(starting_rule_name)

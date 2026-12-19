@@ -131,6 +131,12 @@ class Expression(ABC, Generic[MatchT_co, MismatchT_co]):
     ) -> EvaluationResult[MatchT_co, MismatchT_co]:
         raise NotImplementedError
 
+    @abstractmethod
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        raise NotImplementedError
+
     def is_valid_match(self, value: AnyMatch, /) -> TypeGuard[MatchT_co]:
         return any(
             isinstance(value, match_cls)
@@ -223,6 +229,12 @@ class AnyCharacterExpression(Expression[MatchLeaf, MismatchLeaf]):
         )
 
     @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return self == other
+
+    @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
         return 'any character'
 
@@ -305,6 +317,12 @@ class CharacterClassExpression(Expression[MatchLeaf, MismatchLeaf]):
                 )
             )
         )
+
+    @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return self == other
 
     @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
@@ -412,6 +430,12 @@ class ComplementedCharacterClassExpression(
         )
 
     @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return self == other
+
+    @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
         return f'a character from {self}'
 
@@ -509,6 +533,14 @@ class ExactRepetitionExpression(Expression[MatchTree, MismatchTree]):
                     MismatchTree(str(self), children=[result.mismatch])
                 )
         return EvaluationSuccess(MatchTree(children=children), None)
+
+    @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return isinstance(
+            other, type(self)
+        ) and self._expression.is_equivalent_to(other._expression)
 
     @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
@@ -622,6 +654,12 @@ class LiteralExpression(Expression[MatchLeaf, MismatchLeaf]):
             if text[index : index + len(self.characters)] != self.characters
             else EvaluationSuccess(MatchLeaf(characters=self.characters), None)
         )
+
+    @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return self == other
 
     @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
@@ -764,6 +802,14 @@ class NegativeLookaheadExpression(Expression[LookaheadMatch, AnyMismatch]):
         )
 
     @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return isinstance(
+            other, type(self)
+        ) and self._expression.is_equivalent_to(other._expression)
+
+    @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
         return f'not {self._expression.to_expected_message(rules=rules)}'
 
@@ -865,6 +911,14 @@ class OneOrMoreExpression(Expression[MatchTree, MismatchTree]):
         )
 
     @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return isinstance(
+            other, type(self)
+        ) and self._expression.is_equivalent_to(other._expression)
+
+    @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
         return (
             f'{self._expression.to_expected_message(rules=rules)} '
@@ -961,6 +1015,14 @@ class OptionalExpression(Expression[AnyMatch, AnyMismatch]):
         )
 
     @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return isinstance(
+            other, type(self)
+        ) and self._expression.is_equivalent_to(other._expression)
+
+    @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
         return (
             f'{self._expression.to_expected_message(rules=rules)} '
@@ -1052,6 +1114,14 @@ class PositiveLookaheadExpression(Expression[LookaheadMatch, MismatchLeaf]):
                 )
             )
         return EvaluationSuccess(LookaheadMatch(), None)
+
+    @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return isinstance(
+            other, type(self)
+        ) and self._expression.is_equivalent_to(other._expression)
 
     @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
@@ -1157,6 +1227,16 @@ class PositiveOrMoreExpression(Expression[MatchTree, AnyMismatch]):
             children.append(match)
             index += match.characters_count
         return EvaluationSuccess(MatchTree(children=children), result.mismatch)
+
+    @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return (
+            isinstance(other, type(self))
+            and self._start == other._start
+            and self._expression.is_equivalent_to(other._expression)
+        )
 
     @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
@@ -1301,6 +1381,17 @@ class PositiveRepetitionRangeExpression(Expression[MatchTree, MismatchTree]):
         )
 
     @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return (
+            isinstance(other, type(self))
+            and self._start == other._start
+            and self._end == other._end
+            and self._expression.is_equivalent_to(other._expression)
+        )
+
+    @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
         return (
             f'{self._expression.to_expected_message(rules=rules)} '
@@ -1430,6 +1521,21 @@ class PrioritizedChoiceExpression(Expression[AnyMatch, AnyMismatch]):
         )
 
     @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return (
+            isinstance(other, type(self))
+            and len(self._variants) == len(other._variants)
+            and all(
+                element.is_equivalent_to(other_element)
+                for element, other_element in zip(
+                    self._variants, other._variants, strict=True
+                )
+            )
+        )
+
+    @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
         return ' or '.join(
             variant.to_expected_message(rules=rules)
@@ -1527,6 +1633,16 @@ class RuleReference(Expression[RuleMatch, AnyMismatch]):
         return self._resolve(rules=rules).parse(text, index, rules=rules)
 
     @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return (
+            isinstance(other, type(self))
+            and self._name == other._name
+            and self._mismatch_classes == other._mismatch_classes
+        )
+
+    @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
         return self._resolve(rules=rules).expression.to_expected_message(
             rules=rules
@@ -1601,6 +1717,7 @@ class RuleReference(Expression[RuleMatch, AnyMismatch]):
             f'{type(self).__qualname__}'
             '('
             f'{self._name!r}, '
+            f'{self._index!r}, '
             f'mismatch_classes={self._mismatch_classes!r}'
             ')'
         )
@@ -1669,6 +1786,21 @@ class SequenceExpression(Expression[MatchTree, MismatchTree]):
                 ]
             ),
             None,
+        )
+
+    @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return (
+            isinstance(other, type(self))
+            and len(self._elements) == len(other._elements)
+            and all(
+                element.is_equivalent_to(other_element)
+                for element, other_element in zip(
+                    self._elements, other._elements, strict=True
+                )
+            )
         )
 
     @override
@@ -1794,6 +1926,14 @@ class ZeroOrMoreExpression(
         )
 
     @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return isinstance(
+            other, type(self)
+        ) and self._expression.is_equivalent_to(other._expression)
+
+    @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:
         return (
             f'{self._expression.to_expected_message(rules=rules)} '
@@ -1917,6 +2057,14 @@ class ZeroRepetitionRangeExpression(
                 else MismatchTree(str(self), children=[final_mismatch])
             ),
         )
+
+    @override
+    def is_equivalent_to(
+        self, other: Expression[AnyMatch, AnyMismatch], /
+    ) -> bool:
+        return isinstance(
+            other, type(self)
+        ) and self._expression.is_equivalent_to(other._expression)
 
     @override
     def to_expected_message(self, /, *, rules: Sequence[Rule]) -> str:

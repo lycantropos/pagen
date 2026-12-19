@@ -27,6 +27,11 @@ class RuleData:
     def name(self, /) -> str:
         return self._name
 
+    def is_equivalent_to(self, other: RuleData, /) -> bool:
+        return self._name == other._name and self._expression.is_equivalent_to(
+            other._expression
+        )
+
     _expression: Expression[AnyMatch, AnyMismatch]
     _name: str
 
@@ -72,6 +77,10 @@ class RuleBuilder(ABC):
     def build(self, /) -> Rule:
         raise NotImplementedError
 
+    @abstractmethod
+    def is_equivalent_to(self, other: RuleBuilder, /) -> bool:
+        raise NotImplementedError
+
     __slots__ = ()
 
     @override
@@ -94,6 +103,12 @@ class LeftRecursiveRuleBuilder(RuleBuilder):
     @override
     def build(self, /) -> LeftRecursiveRule:
         return LeftRecursiveRule(self._data, cache={})
+
+    @override
+    def is_equivalent_to(self, other: RuleBuilder, /) -> bool:
+        return isinstance(other, type(self)) and self._data.is_equivalent_to(
+            other._data
+        )
 
     _data: RuleData
 
@@ -146,6 +161,12 @@ class NonLeftRecursiveRuleBuilder(RuleBuilder):
     @override
     def build(self, /) -> NonLeftRecursiveRule:
         return NonLeftRecursiveRule(self._data, cache={})
+
+    @override
+    def is_equivalent_to(self, other: RuleBuilder, /) -> bool:
+        return isinstance(other, type(self)) and self._data.is_equivalent_to(
+            other._data
+        )
 
     _data: RuleData
 
