@@ -32,18 +32,6 @@ ExpressionRegistrator = Callable[[GrammarBuilder, CategorizedRuleNames], int]
 
 
 _T = TypeVar('_T')
-
-
-def partial_right(  # type: ignore[explicit-any]
-    function: Callable[..., _T], /, *tail_args: object, **tail_kwargs: object
-) -> Callable[..., _T]:
-    @wraps(function)
-    def wrapped(*head_args: object, **head_kwargs: object) -> _T:
-        return function(*head_args, *tail_args, **head_kwargs, **tail_kwargs)
-
-    return wrapped
-
-
 _Ts = TypeVarTuple('_Ts')
 
 
@@ -82,43 +70,57 @@ def to_grammar_builder_strategy(
         /,
     ) -> st.SearchStrategy[ExpressionRegistrator]:
         def register_optional_expression(
-            grammar_builder: GrammarBuilder,
-            categorized_rule_names: CategorizedRuleNames,
-            expression_registrator: ExpressionRegistrator,
-            /,
-        ) -> int:
-            return grammar_builder.optional_expression(
-                expression_registrator(grammar_builder, categorized_rule_names)
-            )
+            wrapped_expression_registrator: ExpressionRegistrator, /
+        ) -> ExpressionRegistrator:
+            def expression_registrator(
+                grammar_builder: GrammarBuilder,
+                categorized_rule_names: CategorizedRuleNames,
+                /,
+            ) -> int:
+                return grammar_builder.optional_expression(
+                    wrapped_expression_registrator(
+                        grammar_builder, categorized_rule_names
+                    )
+                )
+
+            return expression_registrator
 
         def register_zero_or_more_expression(
-            grammar_builder: GrammarBuilder,
-            categorized_rule_names: CategorizedRuleNames,
-            expression_registrator: ExpressionRegistrator,
-            /,
-        ) -> int:
-            return grammar_builder.zero_or_more_expression(
-                expression_registrator(grammar_builder, categorized_rule_names)
-            )
+            wrapped_expression_registrator: ExpressionRegistrator, /
+        ) -> ExpressionRegistrator:
+            def expression_registrator(
+                grammar_builder: GrammarBuilder,
+                categorized_rule_names: CategorizedRuleNames,
+                /,
+            ) -> int:
+                return grammar_builder.zero_or_more_expression(
+                    wrapped_expression_registrator(
+                        grammar_builder, categorized_rule_names
+                    )
+                )
+
+            return expression_registrator
 
         def register_zero_repetition_range_expression(
-            grammar_builder: GrammarBuilder,
-            categorized_rule_names: CategorizedRuleNames,
-            expression_registrator: ExpressionRegistrator,
-            end: int,
-            /,
-        ) -> int:
-            return grammar_builder.zero_repetition_range_expression(
-                expression_registrator(
-                    grammar_builder, categorized_rule_names
-                ),
-                end,
-            )
+            wrapped_expression_registrator: ExpressionRegistrator, end: int, /
+        ) -> ExpressionRegistrator:
+            def expression_registrator(
+                grammar_builder: GrammarBuilder,
+                categorized_rule_names: CategorizedRuleNames,
+                /,
+            ) -> int:
+                return grammar_builder.zero_repetition_range_expression(
+                    wrapped_expression_registrator(
+                        grammar_builder, categorized_rule_names
+                    ),
+                    end,
+                )
+
+            return expression_registrator
 
         variants: list[st.SearchStrategy[ExpressionRegistrator]] = [
             st.builds(
                 partial(
-                    partial_right,
                     register_rule_reference,
                     expression_category=(
                         ExpressionCategory.MAYBE_NON_PROGRESSING
@@ -127,15 +129,13 @@ def to_grammar_builder_strategy(
                 st.integers(0),
             ),
             progressing_expression_registrator_strategy.map(
-                partial(partial_right, register_optional_expression)
+                register_optional_expression
             ),
             progressing_expression_registrator_strategy.map(
-                partial(partial_right, register_zero_or_more_expression)
+                register_zero_or_more_expression
             ),
             st.builds(
-                partial(
-                    partial_right, register_zero_repetition_range_expression
-                ),
+                register_zero_repetition_range_expression,
                 progressing_expression_registrator_strategy,
                 st.integers(
                     ZeroRepetitionRangeExpression.MIN_END,
@@ -146,42 +146,44 @@ def to_grammar_builder_strategy(
         if with_lookahead:
 
             def register_negative_lookahead_expression(
-                grammar_builder: GrammarBuilder,
-                categorized_rule_names: CategorizedRuleNames,
-                expression_registrator: ExpressionRegistrator,
-                /,
-            ) -> int:
-                return grammar_builder.negative_lookahead_expression(
-                    expression_registrator(
-                        grammar_builder, categorized_rule_names
+                wrapped_expression_registrator: ExpressionRegistrator, /
+            ) -> ExpressionRegistrator:
+                def expression_registrator(
+                    grammar_builder: GrammarBuilder,
+                    categorized_rule_names: CategorizedRuleNames,
+                    /,
+                ) -> int:
+                    return grammar_builder.negative_lookahead_expression(
+                        wrapped_expression_registrator(
+                            grammar_builder, categorized_rule_names
+                        )
                     )
-                )
+
+                return expression_registrator
 
             def register_positive_lookahead_expression(
-                grammar_builder: GrammarBuilder,
-                categorized_rule_names: CategorizedRuleNames,
-                expression_registrator: ExpressionRegistrator,
-                /,
-            ) -> int:
-                return grammar_builder.positive_lookahead_expression(
-                    expression_registrator(
-                        grammar_builder, categorized_rule_names
+                wrapped_expression_registrator: ExpressionRegistrator, /
+            ) -> ExpressionRegistrator:
+                def expression_registrator(
+                    grammar_builder: GrammarBuilder,
+                    categorized_rule_names: CategorizedRuleNames,
+                    /,
+                ) -> int:
+                    return grammar_builder.positive_lookahead_expression(
+                        wrapped_expression_registrator(
+                            grammar_builder, categorized_rule_names
+                        )
                     )
-                )
+
+                return expression_registrator
 
             variants.extend(
                 [
                     progressing_expression_registrator_strategy.map(
-                        partial(
-                            partial_right,
-                            register_negative_lookahead_expression,
-                        )
+                        register_negative_lookahead_expression
                     ),
                     progressing_expression_registrator_strategy.map(
-                        partial(
-                            partial_right,
-                            register_positive_lookahead_expression,
-                        )
+                        register_positive_lookahead_expression
                     ),
                 ]
             )
@@ -392,35 +394,40 @@ def to_grammar_builder_strategy(
     character_set_strategy = st.builds(CharacterSet, st.text(min_size=1))
 
     def register_rule_reference(
-        grammar_builder: GrammarBuilder,
-        categorized_rule_names: CategorizedRuleNames,
-        offset: int,
-        /,
-        *,
-        expression_category: ExpressionCategory,
-    ) -> int:
-        category_rule_names = categorized_rule_names[expression_category]
-        if len(category_rule_names) == 0:
-            assert (
-                expression_category is ExpressionCategory.MAYBE_NON_PROGRESSING
-            )
-            category_rule_names = categorized_rule_names[
-                ExpressionCategory.PROGRESSING
-            ]
-        return grammar_builder.rule_reference(
-            category_rule_names[offset % len(category_rule_names)]
-        )
-
-    def to_skipping_rule_names_expression_registrator(
-        function: Callable[[GrammarBuilder], int], /
+        offset: int, /, *, expression_category: ExpressionCategory
     ) -> ExpressionRegistrator:
-        @wraps(function)
-        def wrapped(
+        def expression_registrator(
             grammar_builder: GrammarBuilder,
             categorized_rule_names: CategorizedRuleNames,
             /,
         ) -> int:
-            return function(grammar_builder)
+            category_rule_names = categorized_rule_names[expression_category]
+            if len(category_rule_names) == 0:
+                assert (
+                    expression_category
+                    is ExpressionCategory.MAYBE_NON_PROGRESSING
+                )
+                category_rule_names = categorized_rule_names[
+                    ExpressionCategory.PROGRESSING
+                ]
+            return grammar_builder.rule_reference(
+                category_rule_names[offset % len(category_rule_names)]
+            )
+
+        return expression_registrator
+
+    def to_skipping_rule_names_expression_registrator(
+        function: Callable[[GrammarBuilder, Unpack[_Ts]], int],
+        rest_args: tuple[*_Ts],
+        /,
+    ) -> ExpressionRegistrator:
+        @wraps(function)
+        def wrapped(
+            grammar_builder: GrammarBuilder,
+            _categorized_rule_names: CategorizedRuleNames,
+            /,
+        ) -> int:
+            return function(grammar_builder, *rest_args)
 
         return wrapped
 
@@ -431,53 +438,52 @@ def to_grammar_builder_strategy(
             [
                 st.just(
                     to_skipping_rule_names_expression_registrator(
-                        GrammarBuilder.any_character_expression
+                        GrammarBuilder.any_character_expression, ()
                     )
                 ),
                 st.builds(
                     partial(
-                        partial_right,
-                        partial(
-                            register_rule_reference,
-                            expression_category=ExpressionCategory.PROGRESSING,
-                        ),
+                        register_rule_reference,
+                        expression_category=ExpressionCategory.PROGRESSING,
                     ),
                     st.integers(0),
                 ),
-                string_literal_value_strategy.map(
+                st.tuples(string_literal_value_strategy).map(
                     partial(
-                        partial_right,
+                        to_skipping_rule_names_expression_registrator,
                         GrammarBuilder.double_quoted_literal_expression,
                     )
-                ).map(to_skipping_rule_names_expression_registrator),
-                string_literal_value_strategy.map(
+                ),
+                st.tuples(string_literal_value_strategy).map(
                     partial(
-                        partial_right,
+                        to_skipping_rule_names_expression_registrator,
                         GrammarBuilder.single_quoted_literal_expression,
                     )
-                ).map(to_skipping_rule_names_expression_registrator),
-                st.builds(
+                ),
+                st.tuples(
+                    st.lists(
+                        character_range_strategy | character_set_strategy,
+                        min_size=1,
+                        max_size=MAX_EXPRESSION_BUILDER_ELEMENTS_COUNT,
+                    )
+                ).map(
                     partial(
-                        partial_right,
+                        to_skipping_rule_names_expression_registrator,
                         GrammarBuilder.character_class_expression,
-                    ),
+                    )
+                ),
+                st.tuples(
                     st.lists(
                         character_range_strategy | character_set_strategy,
                         min_size=1,
                         max_size=MAX_EXPRESSION_BUILDER_ELEMENTS_COUNT,
-                    ),
-                ).map(to_skipping_rule_names_expression_registrator),
-                st.builds(
+                    )
+                ).map(
                     partial(
-                        partial_right,
+                        to_skipping_rule_names_expression_registrator,
                         GrammarBuilder.complemented_character_class_expression,
-                    ),
-                    st.lists(
-                        character_range_strategy | character_set_strategy,
-                        min_size=1,
-                        max_size=MAX_EXPRESSION_BUILDER_ELEMENTS_COUNT,
-                    ),
-                ).map(to_skipping_rule_names_expression_registrator),
+                    )
+                ),
             ]
         ),
         extend_progressing_expression_registrators,
