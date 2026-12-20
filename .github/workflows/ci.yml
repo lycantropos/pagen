@@ -53,14 +53,14 @@ jobs:
         run: |
           PROJECT_DESCRIPTION=$(
             python -c \
-              "from importlib.metadata import metadata;" \
-              "print(metadata('${REPOSITORY_NAME//-/_}')['summary'])"
+              "from importlib.metadata import metadata; \
+              print(metadata('${REPOSITORY_NAME//-/_}')['summary'])"
           )
           MODULE_DOCSTRING=$(
             python -c \
-              "import ${REPOSITORY_NAME//-/_} as module;" \
-              "assert module.__doc__ is not None;" \
-              "print(module.__doc__)"
+              "import ${REPOSITORY_NAME//-/_} as module; \
+              assert module.__doc__ is not None; \
+              print(module.__doc__)"
           )
           if [[ $PROJECT_DESCRIPTION != "$MODULE_DOCSTRING" ]]; then
             echo \
@@ -75,8 +75,8 @@ jobs:
         run: |
           PYTHON_PACKAGE_VERSION=$(
             python -c \
-              "from importlib.metadata import version;" \
-              "print(version('${REPOSITORY_NAME//-/_}'))"
+              "from importlib.metadata import version; \
+              print(version('${REPOSITORY_NAME//-/_}'))"
           )
           cargo metadata --format-version=1 --no-deps \
           | jq --compact-output --raw-output '.packages[]' \
